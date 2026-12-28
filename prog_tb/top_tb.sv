@@ -10,7 +10,7 @@ module top_tb(
 );
 
     parameter integer ROM_SIZE = 4096 * 4;
-    parameter integer RAM_SIZE = 32'h20000;
+    parameter integer RAM_SIZE = 32'h80000;
 
     string filename;
 
@@ -77,7 +77,7 @@ module top_tb(
         .commit_count_i(top.rob.commit_count_q)
     );
 
-    dummy_slave_m #(RAM_SIZE, 32'h10000000 - RAM_SIZE) dummy1(
+    dummy_slave_m #(32'h01000000 + RAM_SIZE, 32'h10000000 - 32'h01000000 - RAM_SIZE) dummy1(
         .clk_i(clk),
         .nrst_i(nrst),
 
