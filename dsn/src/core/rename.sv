@@ -118,39 +118,60 @@ module rename_m(
 
             cont = 'b1;
             for (int i = 0; i < RENAME_WIDTH; i++) begin
-                dispatch_o[i].prev_addr = spec_rat_d[dispatch_i[i].isa_addr];
-
                 prf_rel_o[i].rel  = '0;
 
                 if (cont) begin
-                    if (dispatch_i[i].write) begin
-                        if (dispatch_i[i].isa_addr == REG_ZERO) begin
-                            dispatch_o[i].ready    = 1'b1;
-                            dispatch_o[i].prf_addr = PRF_ZERO_ADDR;
-                        end
-                        else begin
-                            dispatch_o[i].ready    = fl_size_d != '0;
+                    dispatch_o[i].ready = 1'b1;
 
-                            dispatch_o[i].prf_addr = freelist_q[fl_head_d];
+                    for (int j = 0; j < 3; j++) begin
+                        rename_dispatch_port_i_t porti;
+                        rename_dispatch_port_o_t porto;
 
-                            if (dispatch_i[i].valid && dispatch_o[i].ready) begin
-                                spec_rat_d[dispatch_i[i].isa_addr] = freelist_q[fl_head_d];
-                                fl_head_d = fl_index_t'((fl_head_d + fl_index_t'(1)) % fl_size_t'(PRF_SIZE));
-                                fl_size_d--;
+                        porto = '0;
 
-                                prf_rel_o[i].rel = 'b1;
+                        case (j)
+                            0: porti = dispatch_i[i].rs1;
+                            1: porti = dispatch_i[i].rs2;
+                            2: porti = dispatch_i[i].rd;
+                        endcase
+
+                        porto.prev_addr = spec_rat_d[porti.isa_addr];
+
+                        if (j == 2) begin
+                            if (porti.isa_addr == REG_ZERO) begin
+                                porto.prf_addr = PRF_ZERO_ADDR;
+                            end
+                            else begin
+                                dispatch_o[i].ready    = fl_size_d != '0;
+
+                                porto.prf_addr = freelist_q[fl_head_d];
+
+                                if (porti.valid && dispatch_o[i].ready) begin
+                                    spec_rat_d[porti.isa_addr] = freelist_q[fl_head_d];
+                                    fl_head_d = fl_index_t'((fl_head_d + fl_index_t'(1)) % fl_size_t'(PRF_SIZE));
+                                    fl_size_d--;
+
+                                    prf_rel_o[i].rel = 'b1;
+
+                                    cont = '0;
+                                end
                             end
                         end
-                    end
-                    else begin
-                        dispatch_o[i].ready    = 'b1;
-                        dispatch_o[i].prf_addr = spec_rat_d[dispatch_i[i].isa_addr];
-                    end
+                        else begin
+                            porto.prf_addr = spec_rat_d[porti.isa_addr];
+                        end
 
-                    if (!dispatch_o[i].ready) cont = '0;
+                        if (!dispatch_o[i].ready) cont = '0;
+
+                        case (j)
+                            0: dispatch_o[i].rs1 = porto;
+                            1: dispatch_o[i].rs2 = porto;
+                            2: dispatch_o[i].rd  = porto;
+                        endcase
+                    end
                 end
 
-                prf_rel_o[i].addr = dispatch_o[i].prf_addr;
+                prf_rel_o[i].addr = dispatch_o[i].rd.prf_addr;
             end
         end
 

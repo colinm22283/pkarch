@@ -136,9 +136,7 @@ PROC void proc_8(int arr_1[50], int arr_2[50][50], int a, int b) {
 }
 
 int main() {
-    printf("Hello\n");
-
-    int runs = 100;
+    int runs = 10;
  
     int int_1 = 0, int_2 = 0, int_3 = 0;
     Ident id = IDENT_1;
@@ -158,7 +156,7 @@ int main() {
     arr_2_glob[8][7] = 10;
 
     for (int run = 1; run <= runs; ++run) {
-        printf("Run %i\n", run);
+        /* printf("Run %i\n", run); */
         proc_5();
         proc_4();
         int_1 = 2;
@@ -186,5 +184,7 @@ int main() {
         int_2 = 7 * (int_2 - int_3) - int_1;
         proc_2(&int_1);
     }
+
+    return 0;
 }
 

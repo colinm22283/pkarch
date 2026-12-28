@@ -18,6 +18,8 @@ export VFLAGS+=--trace-max-width 0
 export VFLAGS+=--report-unoptflat
 export VFLAGS+=-Wno-UNOPTFLAT
 
+export VOPT=-O0
+
 include dsn/sources.mk
 
 export HEADERS=$(shell find $(INCLUDE_DIR) -type f -name "*.svh")

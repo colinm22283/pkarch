@@ -7,16 +7,24 @@
 typedef struct packed {
     bit valid;
 
-    bit write;
-
     reg_addr_t isa_addr;
+} rename_dispatch_port_i_t;
+
+typedef struct packed {
+    prf_addr_t prf_addr;
+    prf_addr_t prev_addr;
+} rename_dispatch_port_o_t;
+
+typedef struct packed {
+    rename_dispatch_port_i_t rs1, rs2;
+    rename_dispatch_port_i_t rd;
 } rename_dispatch_i_t;
 
 typedef struct packed {
     bit ready;
 
-    prf_addr_t prf_addr;
-    prf_addr_t prev_addr;
+    rename_dispatch_port_o_t rs1, rs2;
+    rename_dispatch_port_o_t rd;
 } rename_dispatch_o_t;
 
 typedef struct packed {

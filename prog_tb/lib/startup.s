@@ -45,6 +45,6 @@ entry:
     sw   zero, 0(a0)
 
 stack_bottom:
-    .skip 256
+    .skip 1024
 stack_top:
 

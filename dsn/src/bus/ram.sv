@@ -95,6 +95,16 @@ module ram_m #(
                             // $display("RAM: Write 0x%x to 0x%x", sport_i.data[7:0], sport_i.addr);
                         end
 
+                        BUS_SIZE_HALF: begin
+                            logic [1:0] subaddr;
+
+                            subaddr = 2'(sport_i.addr - ADDRESS) & 2'b11;
+
+                            mem[addr][subaddr * 8 +: 16] <= sport_i.data[15:0];
+
+                            state <= STATE_DONE;
+                        end
+
                         BUS_SIZE_WORD: begin
                             mem[addr] <= sport_i.data;
 

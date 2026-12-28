@@ -14,7 +14,6 @@ parameter COMMIT_DEBUG_REGFILE         = 0;
 
 // CONFIGURABLE
 parameter DISPATCH_WIDTH               = 2;
-parameter RENAME_WIDTH                 = 6;
 
 parameter INST_QUEUE_SIZE              = 4;
 
@@ -44,6 +43,7 @@ parameter LSQ_MEMORY_PORTS             = 2;
 parameter LSQ_DISPATCH_PIPELINE_LENGTH = 3;
 // CONFIGURABLE
 
+parameter RENAME_WIDTH       = DISPATCH_WIDTH;
 parameter COMMIT_WIDTH       = DISPATCH_WIDTH;
 
 parameter ROB_DISPATCH_WIDTH = DISPATCH_WIDTH;

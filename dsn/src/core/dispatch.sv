@@ -63,11 +63,9 @@ module dispatch_m(
 
     always_comb begin
         logic [$clog2(LSQ_DISPATCH_WIDTH + 1) - 1:0] lsq_index;
-        logic [$clog2(RENAME_WIDTH + 1) - 1:0] rename_index;
         logic cont;
 
         lsq_index    = '0;
-        rename_index = '0;
         cont = 1'b1;
 
         entries_d = entries_q;
@@ -122,38 +120,29 @@ module dispatch_m(
                         lsq_index++;
                     end
 
-                    if (entries_d[i].rs1_waiting && rename_index < RENAME_WIDTH) begin
+                    if (entries_d[i].rs1_waiting && rename_dispatch_i[i].ready) begin
                         entries_d[i].rs1_waiting = 1'b0;
-                        entries_d[i].rs1         = rename_dispatch_i[rename_index].prf_addr;
+                        entries_d[i].rs1         = rename_dispatch_i[i].rs1.prf_addr;
 
-                        rename_dispatch_o[rename_index].valid    = 1'b1;
-                        rename_dispatch_o[rename_index].write    = 1'b0;
-                        rename_dispatch_o[rename_index].isa_addr = entries_d[i].dec_inst.rs1;
-
-                        rename_index++;
+                        rename_dispatch_o[i].rs1.valid    = 1'b1;
+                        rename_dispatch_o[i].rs1.isa_addr = entries_d[i].dec_inst.rs1;
                     end
 
-                    if (entries_d[i].rs2_waiting && rename_index < RENAME_WIDTH) begin
+                    if (entries_d[i].rs2_waiting && rename_dispatch_i[i].ready) begin
                         entries_d[i].rs2_waiting = 1'b0;
-                        entries_d[i].rs2         = rename_dispatch_i[rename_index].prf_addr;
+                        entries_d[i].rs2         = rename_dispatch_i[i].rs2.prf_addr;
 
-                        rename_dispatch_o[rename_index].valid    = 1'b1;
-                        rename_dispatch_o[rename_index].write    = 1'b0;
-                        rename_dispatch_o[rename_index].isa_addr = entries_d[i].dec_inst.rs2;
-
-                        rename_index++;
+                        rename_dispatch_o[i].rs2.valid    = 1'b1;
+                        rename_dispatch_o[i].rs2.isa_addr = entries_d[i].dec_inst.rs2;
                     end
 
-                    if (entries_d[i].rd_waiting && rename_index < RENAME_WIDTH) begin
+                    if (entries_d[i].rd_waiting && rename_dispatch_i[i].ready) begin
                         entries_d[i].rd_waiting = 1'b0;
-                        entries_d[i].rd         = rename_dispatch_i[rename_index].prf_addr;
-                        entries_d[i].prev_rd    = rename_dispatch_i[rename_index].prev_addr;
+                        entries_d[i].rd         = rename_dispatch_i[i].rd.prf_addr;
+                        entries_d[i].prev_rd    = rename_dispatch_i[i].rd.prev_addr;
 
-                        rename_dispatch_o[rename_index].valid    = 1'b1;
-                        rename_dispatch_o[rename_index].write    = 1'b1;
-                        rename_dispatch_o[rename_index].isa_addr = entries_d[i].dec_inst.rd;
-
-                        rename_index++;
+                        rename_dispatch_o[i].rd.valid    = 1'b1;
+                        rename_dispatch_o[i].rd.isa_addr = entries_d[i].dec_inst.rd;
                     end
 
                     if (
