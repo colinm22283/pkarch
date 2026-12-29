@@ -13,8 +13,8 @@ module lsq_store_memory_sm_m(
     input  logic clk_i,
     input  logic nrst_i,
 
-    input  bus_miport_t mport_i,
-    output bus_moport_t mport_o,
+    input  dcache_write_o_t dcache_write_i,
+    output dcache_write_i_t dcache_write_o,
 
     input  logic valid_i,
     output logic ready_o,
@@ -24,27 +24,17 @@ module lsq_store_memory_sm_m(
     input  word_t     value_i
 );
 
-    enum logic [1:0] {
-        STATE_IDLE,
-        STATE_REQ,
-        STATE_ACK
-    } state_q, state_d;
-
+    logic      valid_q, valid_d;
     bus_size_t size_q, size_d;
     word_t     addr_q, addr_d;
     word_t     value_q, value_d;
 
     always_ff @(posedge clk_i) begin
         if (!nrst_i) begin
-            state_q <= STATE_IDLE;
-
-            size_q  <= BUS_SIZE_BYTE;
-            addr_q  <= '0;
-            value_q <= '0;
+            valid_q <= '0;
         end
         else begin
-            state_q <= state_d;
-
+            valid_q <= valid_d;
             size_q  <= size_d;
             addr_q  <= addr_d;
             value_q <= value_d;
@@ -52,56 +42,36 @@ module lsq_store_memory_sm_m(
     end
 
     always_comb begin
-        state_d = state_q;
+        valid_d = valid_q;
         size_d  = size_q;
         addr_d  = addr_q;
         value_d = value_q;
 
         ready_o = 1'b0;
-        done_o  = 1'b0;
+        done_o  = '0;
 
-        mport_o = '0;
+        dcache_write_o.req  = valid_q;
+        dcache_write_o.size = size_q;
+        dcache_write_o.addr = addr_q;
+        dcache_write_o.data = value_q;
 
-        mport_o.rw = BUS_RW_WRITE;
-        mport_o.size = size_q;
-        mport_o.addr = addr_q;
-        mport_o.data = value_q;
-
-        case (state_q)
-            STATE_IDLE: begin
-                ready_o = 1'b1;
-
-                if (valid_i) begin
-                    state_d = STATE_REQ;
-
-                    size_d  = size_i;
-                    addr_d  = addr_i;
-                    value_d = value_i;
-                end
+        if (valid_q) begin
+            if (dcache_write_i.ack) begin
+                valid_d = '0;
+                done_o  = 1'b1;
             end
+        end
 
-            STATE_REQ: begin
-                mport_o.req = 1'b1;
+        if (!valid_d) begin
+            ready_o = 1'b1;
 
-                if (mport_i.ack) begin
-                    state_d = STATE_ACK;
-                end
+            if (valid_i) begin
+                valid_d = 1'b1;
+                size_d  = size_i;
+                addr_d  = addr_i;
+                value_d = value_i;
             end
-
-            STATE_ACK: begin
-                mport_o.req = 1'b1;
-
-                if (!mport_i.ack) begin
-                    done_o = 1'b1;
-
-                    state_d = STATE_IDLE;
-                end
-            end
-
-            default: begin
-                state_d = STATE_IDLE;
-            end
-        endcase
+        end
     end
 
 endmodule

@@ -35,10 +35,6 @@ typedef struct packed {
 } rob_commit_i_t;
 
 typedef struct packed {
-    bit ready;
-} rob_commit_o_t;
-
-typedef struct packed {
     bit valid;
     bit busy;
     bit except;

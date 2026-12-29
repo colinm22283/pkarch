@@ -29,6 +29,7 @@ TBS+=decoder
 TBS+=rob
 TBS+=prf
 TBS+=bus
+TBS+=dcache
 TBS+=rename
 TBS+=commit
 TBS+=fu

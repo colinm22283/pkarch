@@ -31,13 +31,18 @@ module top_m #(
     bus_miport_t mportai;
     bus_moport_t mportao;
 
-    bus_miport_t [LSQ_MEMORY_PORTS - 1:0] mportbi;
-    bus_moport_t [LSQ_MEMORY_PORTS - 1:0] mportbo;
+    bus_miport_t mportbi;
+    bus_moport_t mportbo;
 
     icache_i_t icachei;
     icache_o_t icacheo;
 
-    busarb_m #(LSQ_MEMORY_PORTS + 1, MEMORY_PORTS, MEMORY_CROSSBARS) arbiter(
+    dcache_write_i_t dcache_writei;
+    dcache_write_o_t dcache_writeo;
+    dcache_read_i_t dcache_readi;
+    dcache_read_o_t dcache_reado;
+
+    busarb_m #(2, MEMORY_PORTS, MEMORY_CROSSBARS) arbiter(
         .clk_i(clk_i),
         .nrst_i(nrst_i),
 
@@ -57,6 +62,25 @@ module top_m #(
 
         .mport_i(mportai),
         .mport_o(mportao)
+    );
+
+    dcache_m #(
+        256,
+        8,
+        1,
+        32'h10000000
+    ) dcache(
+        .clk_i(clk_i),
+        .nrst_i(nrst_i),
+
+        .read_i(dcache_readi),
+        .read_o(dcache_reado),
+        
+        .write_i(dcache_writei),
+        .write_o(dcache_writeo),
+
+        .mport_i(mportbi),
+        .mport_o(mportbo)
     );
 
     fetch_jump_i_t jumpi;
@@ -83,7 +107,6 @@ module top_m #(
     rob_dispatch_o_t [ROB_DISPATCH_WIDTH - 1:0] rob_diso;
 
     rob_commit_i_t [ROB_COMMIT_WIDTH - 1:0] rob_comi;
-    rob_commit_o_t [ROB_COMMIT_WIDTH - 1:0] rob_como;
 
     prf_wport_i_t [PRF_WPORTS - 1:0] prf_wporti;
 
@@ -209,7 +232,6 @@ module top_m #(
         .dispatch_o(rob_diso),
 
         .commit_i(rob_comi),
-        .commit_o(rob_como),
 
         .rename_commit_i(rename_como),
         .rename_commit_o(rename_comi),
@@ -328,8 +350,11 @@ module top_m #(
 
         .flush_i(flush),
 
-        .mports_i(mportbi),
-        .mports_o(mportbo),
+        .dcache_read_i(dcache_reado),
+        .dcache_read_o(dcache_readi),
+
+        .dcache_write_i(dcache_writeo),
+        .dcache_write_o(dcache_writei),
 
         .lsq_dispatch_i(lsq_disi[1]),
         .lsq_dispatch_o(lsq_diso[1]),
@@ -378,7 +403,6 @@ module top_m #(
         .commit_i(reg_comi),
         .commit_o(reg_como),
 
-        .rob_commit_i(rob_como),
         .rob_commit_o(rob_comi),
 
         .prf_wport_o(prf_wporti)

@@ -7,6 +7,7 @@
 `include "core/rob.svh"
 `include "core/commit.svh"
 `include "bus/bus.svh"
+`include "bus/dcache.svh"
 `include "test/logger.svh"
 
 module lsq_m(
@@ -20,8 +21,11 @@ module lsq_m(
 
     input  logic flush_i,
 
-    input  bus_miport_t [LSQ_MEMORY_PORTS - 1:0] mports_i,
-    output bus_moport_t [LSQ_MEMORY_PORTS - 1:0] mports_o,
+    input  dcache_read_o_t dcache_read_i,
+    output dcache_read_i_t dcache_read_o,
+
+    input  dcache_write_o_t dcache_write_i,
+    output dcache_write_i_t dcache_write_o,
 
     input  lsq_dispatch_i_t [LSQ_DISPATCH_WIDTH - 1:0] lsq_dispatch_i,
     output lsq_dispatch_o_t [LSQ_DISPATCH_WIDTH - 1:0] lsq_dispatch_o,
@@ -151,47 +155,42 @@ module lsq_m(
         .rob_id_o(load_rob_id)
     );
 
-    generate if (LSQ_MEMORY_PORTS == 2) begin
-        lsq_store_memory_sm_m store_memory_sm(
-            .clk_i(clk_i),
-            .nrst_i(nrst),
+    lsq_store_memory_sm_m store_memory_sm(
+        .clk_i(clk_i),
+        .nrst_i(nrst),
 
-            .mport_i(mports_i[1]),
-            .mport_o(mports_o[1]),
+        .dcache_write_i(dcache_write_i),
+        .dcache_write_o(dcache_write_o),
 
-            .valid_i(store_valid),
-            .ready_o(store_ready),
-            .done_o(store_done),
-            .size_i(store_size),
-            .addr_i(store_addr),
-            .value_i(store_value)
-        );
+        .valid_i(store_valid),
+        .ready_o(store_ready),
+        .done_o(store_done),
+        .size_i(store_size),
+        .addr_i(store_addr),
+        .value_i(store_value)
+    );
 
-        lsq_load_memory_sm_m load_memory_sm(
-            .clk_i(clk_i),
-            .nrst_i(nrst),
+    lsq_load_memory_sm_m load_memory_sm(
+        .clk_i(clk_i),
+        .nrst_i(nrst),
 
-            .flush_i(flush_i),
+        .flush_i(flush_i),
 
-            .mport_i(mports_i[0]),
-            .mport_o(mports_o[0]),
+        .dcache_read_i(dcache_read_i),
+        .dcache_read_o(dcache_read_o),
 
-            .commit_i(commit_i),
-            .commit_o(commit_o),
+        .commit_i(commit_i),
+        .commit_o(commit_o),
 
-            .valid_i(load_valid),
-            .ready_o(load_ready),
-            .size_i(load_size),
-            .addr_i(load_addr),
-            .isa_addr_i(load_isa_addr),
-            .rd_i(load_rd),
-            .prev_rd_i(load_prev_rd),
-            .rob_id_i(load_rob_id)
-        );
-    end
-    else if (LSQ_MEMORY_PORTS == 1) begin
-        // TODO
-    end endgenerate
+        .valid_i(load_valid),
+        .ready_o(load_ready),
+        .size_i(load_size),
+        .addr_i(load_addr),
+        .isa_addr_i(load_isa_addr),
+        .rd_i(load_rd),
+        .prev_rd_i(load_prev_rd),
+        .rob_id_i(load_rob_id)
+    );
 
     always_comb for (int i = 0; i < LSU_COUNT; i++) begin
         lsq_commit_o[i].ready = write_lsq_commito[i].ready || read_lsq_commito[i].ready;

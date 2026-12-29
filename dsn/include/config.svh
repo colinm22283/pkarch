@@ -22,7 +22,7 @@ parameter IQ_OUT_SIZE                  = 4;
 parameter IQ_ACC_SIZE                  = 4;
 
 parameter ROB_SIZE                     = 16;
-parameter ROB_COMMIT_WIDTH             = 2;
+parameter ROB_COMMIT_WIDTH             = 6;
 
 parameter ISSUE_QUEUE_SIZE             = 4;
 parameter ISSUE_WPORT_MEMORY           = 1;
@@ -39,7 +39,6 @@ parameter MEMORY_PORTS                 = 2;
 parameter LSQ_DISPATCH_WIDTH           = 1;
 parameter LSQ_READ_QUEUE_SIZE          = 4;
 parameter LSQ_WRITE_QUEUE_SIZE         = 4;
-parameter LSQ_MEMORY_PORTS             = 2;
 
 parameter LSQ_DISPATCH_PIPELINE_LENGTH = 3;
 // CONFIGURABLE

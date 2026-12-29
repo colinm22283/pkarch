@@ -18,7 +18,6 @@ module rob_m(
     output rob_dispatch_o_t [ROB_DISPATCH_WIDTH - 1:0] dispatch_o,
 
     input  rob_commit_i_t [ROB_COMMIT_WIDTH - 1:0] commit_i,
-    output rob_commit_o_t [ROB_COMMIT_WIDTH - 1:0] commit_o,
 
     input  rename_commit_o_t [COMMIT_WIDTH - 1:0] rename_commit_i,
     output rename_commit_i_t [COMMIT_WIDTH - 1:0] rename_commit_o,
@@ -112,7 +111,6 @@ module rob_m(
 
         rename_jump_commit_o = '0;
         dispatch_o           = '0;
-        commit_o             = '0;
         rename_commit_o      = '0;
         jump_o               = '0;
         rob_write_valid_o    = '0;
@@ -141,8 +139,6 @@ module rob_m(
             end
 
             for (int i = 0; i < ROB_COMMIT_WIDTH; i++) begin
-                commit_o[i].ready = 1'b1;
-
                 if (commit_i[i].valid) begin
                     entries_d
                         [commit_i[i].rob_id / ROB_DISPATCH_WIDTH]
@@ -243,7 +239,7 @@ module rob_m(
 
 `ifdef ROB_COMMIT_COUNTER
         for (int i = 0; i < COMMIT_WIDTH; i++) begin
-            if (commit_i[i].valid && commit_o[i].ready) begin
+            if (commit_i[i].valid) begin
                 commit_count_d++;
             end
         end
