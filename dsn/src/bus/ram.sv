@@ -62,8 +62,28 @@ module ram_m #(
                             // $display("RAM: Read 0x%x from 0x%x", mem[addr][subaddr * 8 +: 8], sport_i.addr);
                         end
 
+                        BUS_SIZE_HALF: begin
+                            logic [1:0] subaddr;
+                            logic [63:0] data;
+
+                            subaddr = 2'(sport_i.addr - ADDRESS) & 2'b11;
+                            data = { mem[addr + 1], mem[addr] };
+
+                            sport_o.data <= { 16'h000000, data[subaddr * 8 +: 16] };
+
+                            state <= STATE_DONE;
+
+                            // $display("RAM: Read 0x%x from 0x%x", mem[addr][subaddr * 8 +: 8], sport_i.addr);
+                        end
+
                         BUS_SIZE_WORD: begin
-                            sport_o.data <= mem[addr];
+                            logic [1:0] subaddr;
+                            logic [63:0] data;
+
+                            subaddr = 2'(sport_i.addr - ADDRESS) & 2'b11;
+                            data = { mem[addr + 1], mem[addr] };
+
+                            sport_o.data <= data[subaddr * 8 +: 32];
 
                             state <= STATE_DONE;
 
@@ -97,16 +117,28 @@ module ram_m #(
 
                         BUS_SIZE_HALF: begin
                             logic [1:0] subaddr;
+                            logic [63:0] data;
 
                             subaddr = 2'(sport_i.addr - ADDRESS) & 2'b11;
+                            data = { mem[addr + 1], mem[addr] };
 
-                            mem[addr][subaddr * 8 +: 16] <= sport_i.data[15:0];
+                            data[subaddr * 8 +: 16] = sport_i.data[15:0];
+
+                            { mem[addr + 1], mem[addr] } <= data;
 
                             state <= STATE_DONE;
                         end
 
                         BUS_SIZE_WORD: begin
-                            mem[addr] <= sport_i.data;
+                            logic [1:0] subaddr;
+                            logic [63:0] data;
+
+                            subaddr = 2'(sport_i.addr - ADDRESS) & 2'b11;
+                            data = { mem[addr + 1], mem[addr] };
+
+                            data[subaddr * 8 +: 32] = sport_i.data;
+
+                            { mem[addr + 1], mem[addr] } <= data;
 
                             state <= STATE_DONE;
 
