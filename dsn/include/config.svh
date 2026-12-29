@@ -25,7 +25,7 @@ parameter ROB_SIZE                     = 16;
 parameter ROB_COMMIT_WIDTH             = 2;
 
 parameter ISSUE_QUEUE_SIZE             = 4;
-parameter ISSUE_WPORT_MEMORY           = 1;
+parameter ISSUE_WPORT_MEMORY           = 2;
 parameter ALU_COUNT                    = 2;
 parameter INTMUL_COUNT                 = 1;
 parameter JMP_COUNT                    = 1;
