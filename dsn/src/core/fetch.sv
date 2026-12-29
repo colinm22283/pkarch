@@ -18,8 +18,8 @@ module fetch_m(
 
     output logic flush_o,
 
-    input  dispatch_o_t dispatch_i,
-    output dispatch_i_t dispatch_o
+    input  dispatch_o_t [DISPATCH_WIDTH - 1:0] dispatch_i,
+    output dispatch_i_t [DISPATCH_WIDTH - 1:0] dispatch_o
 );
 
     `DL_DEFINE(log, "fetch_m", `DL_CYAN, `DL_ENABLE_FETCH);
@@ -34,8 +34,8 @@ module fetch_m(
     pc_t pc;
     pc_t predicted_pc;
 
-    inst_t     inst;
-    dec_inst_t dec_inst;
+    inst_t     [DISPATCH_WIDTH - 1:0] insts;
+    dec_inst_t dec_insts [DISPATCH_WIDTH - 1:0];
 
     enum logic [1:0] {
         STATE_RUN,
@@ -57,8 +57,8 @@ module fetch_m(
                         pc <= jump_i.target;
                     end
                     else begin
-                        if (dispatch_i.ready && icache_i.ack) begin
-                            `DL(log, ("Instruction dispatch from %h, inst = %h", pc, inst));
+                        if (dispatch_i[0].ready && icache_i.ack) begin
+                            `DL(log, ("Instruction dispatch from %h, insts = %h", pc, insts));
                             pc <= predicted_pc;
                         end
                     end
@@ -74,32 +74,46 @@ module fetch_m(
     end
 
     always_comb begin
+        logic got_branch;
+
+        got_branch = 1'b0;
+
         icache_o.addr = pc;
         icache_o.req  = state == STATE_RUN;
-        inst          = icache_i.data;
+        insts         = icache_i.data;
+        predicted_pc  = pc + 8;
 
-        dispatch_o.pc = pc;
-        dispatch_o.dec_inst = dec_inst;
-        dispatch_o.valid = icache_i.ack && state == STATE_RUN && !jump_i.valid;
+        dispatch_o    = '0;
+
+        for (int i = 0; i < DISPATCH_WIDTH; i++) begin
+            if (!got_branch) begin
+                dispatch_o[i].pc = pc + i * 4;
+                dispatch_o[i].dec_inst = dec_insts[i];
+                dispatch_o[i].valid = icache_i.ack && state == STATE_RUN && !jump_i.valid;
+
+                case (dec_insts[i].opcode)
+                    OPCODE_BRANCH, OPCODE_LINK: begin
+                        got_branch   = 1'b1;
+                        predicted_pc = $signed(pc) + $signed(dec_insts[i].imm) + i * 4;
+                    end
+
+                    default: ;
+                endcase
+            end
+        end
 
         jump_o.ready = state == STATE_RUN;
         flush_o      = state == STATE_FLUSH;
-
-        case (dec_inst.opcode)
-            OPCODE_BRANCH, OPCODE_LINK: begin
-                predicted_pc = $signed(pc) + $signed(dec_inst.imm);
-            end
-
-            default: begin
-                predicted_pc = pc + 4;
-            end
-        endcase
     end
 
-    decoder_m decoder(
-        .inst_i(inst),
-        .decoded_o(dec_inst)
-    );
+    generate
+        for (genvar i = 0; i < DISPATCH_WIDTH; i++) begin
+            decoder_m decoder(
+                .inst_i(insts[i]),
+                .decoded_o(dec_insts[i])
+            );
+        end
+    endgenerate
 
 endmodule
 

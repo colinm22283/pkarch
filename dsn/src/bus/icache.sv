@@ -4,10 +4,10 @@
 `include "test/logger.svh"
 
 module icache_m #(
-    parameter INDEX_BITS = 10,
-    parameter OFFSET_BITS = 5,
-    parameter WAYS = 2,
-    parameter TIMEOUT = 50
+    parameter integer INDEX_BITS = 10,
+    parameter integer OFFSET_BITS = 5,
+    parameter integer WAYS = 2,
+    parameter integer TIMEOUT = 50
 ) (
     input wire clk_i,
     input wire nrst_i,
@@ -65,9 +65,11 @@ module icache_m #(
     index_t  fetch_index;
     bus_addr_t fetch_addr;
 
-    addr_t test_addr;
-    logic test_found;
-    way_index_t test_way;
+    addr_t test_addrs [DISPATCH_WIDTH - 1:0];
+    logic [DISPATCH_WIDTH - 1:0] test_found;
+    way_index_t test_way [DISPATCH_WIDTH - 1:0];
+
+    addr_t bad_test;
 
     logic [$clog2(TIMEOUT + 1) - 1:0] timeout;
 
@@ -85,24 +87,24 @@ module icache_m #(
             case (state)
                 STATE_READY: begin
                     if (icache_i.req) begin
-                        if (!test_found) begin
+                        if (!(&test_found)) begin
                             state  <= STATE_FETCH;
                             fstate <= FSTATE_REQ;
 
                             timeout <= 0;
 
                             fetch_offset <= 0;
-                            fetch_index  <= test_addr.parts.index;
-                            fetch_addr   <= icache_i.addr & ~(BUS_ADDR_WIDTH'({OFFSET_BITS{1'b1}}));
+                            fetch_index  <= bad_test.parts.index;
+                            fetch_addr   <= bad_test.addr & ~(BUS_ADDR_WIDTH'({OFFSET_BITS{1'b1}}));
 
                             for (int i = WAYS - 1; i > 0; i--) begin
-                                sets[test_addr.parts.index][i] <= sets[test_addr.parts.index][i - 1];
+                                sets[bad_test.parts.index][i] <= sets[bad_test.parts.index][i - 1];
                             end
 
-                            sets[test_addr.parts.index][0].valid <= 0;
-                            sets[test_addr.parts.index][0].tag <= test_addr.parts.tag;
+                            sets[bad_test.parts.index][0].valid <= 0;
+                            sets[bad_test.parts.index][0].tag <= bad_test.parts.tag;
 
-                            `DL(log, ("Address 0x%h not found", test_addr.addr));
+                            `DL(log, ("Address 0x%h not found", bad_test.addr));
                         end
                     end
                 end
@@ -114,7 +116,7 @@ module icache_m #(
                                 fstate <= FSTATE_ACK;
                             end
 
-                            if (timeout == TIMEOUT) begin
+                            if (timeout == ($clog2(TIMEOUT + 1))'(TIMEOUT)) begin
                                 sets[fetch_index][0].valid <= 1;
 
                                 state <= STATE_READY;
@@ -156,8 +158,15 @@ module icache_m #(
     always_comb begin
         case (state)
             STATE_READY: begin
-                icache_o.ack  = test_found;
-                icache_o.data = sets[test_addr.parts.index][test_way].mem[test_addr.parts.offset / offset_t'(4)];
+                icache_o.ack  = &test_found;
+                for (int i = 0; i < DISPATCH_WIDTH; i++) begin
+                    icache_o.data[i] =
+                        sets[
+                            test_addrs[i].parts.index
+                        ][test_way[i]].mem[
+                            test_addrs[i].parts.offset / offset_t'(4)
+                        ];
+                end
             end
 
             default: begin
@@ -166,7 +175,7 @@ module icache_m #(
             end
         endcase
 
-        mport_o      = 0;
+        mport_o      = '0;
         mport_o.rw   = BUS_RW_READ;
         mport_o.size = BUS_SIZE_WORD;
         mport_o.addr = fetch_addr;
@@ -183,18 +192,28 @@ module icache_m #(
     end
 
     always_comb begin
-        test_addr.addr = icache_i.addr;
+        bad_test = '0;
 
-        test_found = 0;
-        test_way = 0;
+        for (int i = 0; i < DISPATCH_WIDTH; i++) begin
+            test_addrs[i].addr = icache_i.addr + i * 4;
+        end
 
-        for (int i = 0; i < WAYS; i++) begin
-            if (
-                sets[test_addr.parts.index][i].valid &&
-                sets[test_addr.parts.index][i].tag == test_addr.parts.tag
-            ) begin
-                test_found = 1;
-                test_way = $bits(way_index_t)'(i);
+        for (int j = 0; j < DISPATCH_WIDTH; j++) begin
+            test_found[j] = 0;
+            test_way[j] = 0;
+
+            for (int i = 0; i < WAYS; i++) begin
+                if (
+                    sets[test_addrs[j].parts.index][i].valid &&
+                    sets[test_addrs[j].parts.index][i].tag == test_addrs[j].parts.tag
+                ) begin
+                    test_found[j] = 1;
+                    test_way[j] = $bits(way_index_t)'(i);
+                end
+            end
+
+            if (!test_found[j]) begin
+                bad_test = test_addrs[j];
             end
         end
     end
