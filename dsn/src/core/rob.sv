@@ -27,7 +27,9 @@ module rob_m(
     output fetch_jump_i_t jump_o,
 
     input  wire rob_write_ready_i,
-    output logic rob_write_valid_o
+    output logic rob_write_valid_o,
+
+    output rob_id_t tail_id_o
 );
 
 `ifdef ROB_COMMIT_COUNTER
@@ -55,6 +57,8 @@ module rob_m(
     logic                     tail_wrap_q, tail_wrap_d;
 
     logic    empty, full;
+
+    assign tail_id_o = rob_id_t'(tail_q * ROB_DISPATCH_WIDTH);
 
     always_ff @(posedge clk_i) begin
         if (!nrst) begin

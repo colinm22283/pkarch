@@ -119,7 +119,7 @@ module top_tb(
             mem[i + 0]
         };
 
-        #100000000;
+        #10000000;
 
         $finish;
     end

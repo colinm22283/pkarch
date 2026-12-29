@@ -14,6 +14,8 @@ module execution_unit_m(
 
     input  logic flush_i,
 
+    input  rob_id_t rob_tail_id_i,
+
     input  iq_commit_o_t [IQ_OUT_WIDTH - 1:0] dispatch_i,
     output iq_commit_i_t [IQ_OUT_WIDTH - 1:0] dispatch_o,
 
@@ -53,8 +55,33 @@ module execution_unit_m(
     iq_commit_o_t lsu_dispatchi;
     iq_commit_i_t lsu_dispatcho;
 
+    logic                              lsu_sel_valid;
+    logic [$clog2(IQ_OUT_WIDTH) - 1:0] lsu_sel;
+
+    always_comb begin
+        rob_id_t age, best_age;
+
+        lsu_sel_valid = 1'b0;
+        lsu_sel       = '0;
+        age           = '0;
+        best_age      = '0;
+
+        for (int i = 0; i < IQ_OUT_WIDTH; i++) begin
+            age = dispatch_i[i].data.rob_id - rob_tail_id_i;
+
+            if (
+                disp_type[i] == FU_LSU && dispatch_i[i].valid &&
+                (!lsu_sel_valid || age < best_age)
+            ) begin
+                lsu_sel_valid = 1'b1;
+                lsu_sel       = $bits(lsu_sel)'(i);
+                best_age      = age;
+            end
+        end
+    end
+
     generate
-        for (genvar i = 0; i < ALU_COUNT; i++) begin
+        for (genvar i = 0; i < ALU_COUNT; i++) begin : ALUS
             alu_m alu(
                 .clk_i(clk_i),
                 .nrst_i(nrst_i),
@@ -67,7 +94,7 @@ module execution_unit_m(
             );
         end
 
-        for (genvar i = 0; i < INTMUL_COUNT; i++) begin
+        for (genvar i = 0; i < INTMUL_COUNT; i++) begin : INTMULS
             intmul_m intmul(
                 .clk_i(clk_i),
                 .nrst_i(nrst_i),
@@ -82,7 +109,7 @@ module execution_unit_m(
             );
         end
 
-        for (genvar i = 0; i < JMP_COUNT; i++) begin
+        for (genvar i = 0; i < JMP_COUNT; i++) begin : JMPS
             jmp_m jmp(
                 .clk_i(clk_i),
                 .nrst_i(nrst_i),
@@ -108,11 +135,10 @@ module execution_unit_m(
     );
 
     always_comb begin
-        int alu_idx, intmul_idx, jmp_idx, lsu_idx;
+        int alu_idx, intmul_idx, jmp_idx;
         alu_idx    = 0;
         intmul_idx = 0;
         jmp_idx    = 0;
-        lsu_idx    = 0;
 
         for (int i = 0; i < ALU_COUNT; i++) alu_dispatchi[i] = '0;
         for (int i = 0; i < INTMUL_COUNT; i++) intmul_dispatchi[i] = '0;
@@ -146,10 +172,8 @@ module execution_unit_m(
                 end
 
                 FU_LSU: begin
-                    if (lsu_idx != 1 && dispatch_i[i].valid) begin
+                    if (lsu_sel_valid && lsu_sel == $bits(lsu_sel)'(i)) begin
                         lsu_dispatchi = dispatch_i[i];
-
-                        lsu_idx++;
                     end
                 end
 
@@ -159,11 +183,10 @@ module execution_unit_m(
     end
 
     always_comb begin
-        int alu_idx, intmul_idx, jmp_idx, lsu_idx;
+        int alu_idx, intmul_idx, jmp_idx;
         alu_idx    = 0;
         intmul_idx = 0;
         jmp_idx    = 0;
-        lsu_idx    = 0;
 
         for (int i = 0; i < IQ_OUT_WIDTH; i++) dispatch_o[i] = '0;
 
@@ -194,10 +217,8 @@ module execution_unit_m(
                 end
 
                 FU_LSU: begin
-                    if (lsu_idx != 1 && dispatch_i[i].valid) begin
+                    if (lsu_sel_valid && lsu_sel == $bits(lsu_sel)'(i)) begin
                         dispatch_o[i] = lsu_dispatcho;
-
-                        lsu_idx++;
                     end
                 end
 

@@ -101,6 +101,7 @@ module top_m #(
     iq_commit_o_t [IQ_OUT_WIDTH - 1:0] iq_como [1:0];
 
     wire rob_write_ready, rob_write_valid;
+    rob_id_t rob_tail_id;
 
     lsq_dispatch_i_t [LSQ_DISPATCH_WIDTH - 1:0] lsq_disi [1:0];
     lsq_dispatch_o_t [LSQ_DISPATCH_WIDTH - 1:0] lsq_diso [1:0];
@@ -217,7 +218,9 @@ module top_m #(
         .jump_o(jumpi),
 
         .rob_write_ready_i(rob_write_ready),
-        .rob_write_valid_o(rob_write_valid)
+        .rob_write_valid_o(rob_write_valid),
+
+        .tail_id_o(rob_tail_id)
     );
 
     prf_m prf(
@@ -262,27 +265,27 @@ module top_m #(
         .prf_wport_i(prf_wporti)
     );
 
-    generate
-        for (genvar i = 0; i < IQ_OUT_WIDTH; i++) begin
-            fifo_m #(
-                .WIDTH($bits(iq_out_data_t)),
-                .DEPTH(2)
-            ) iq_com_fifo(
-                .clk_i(clk_i),
-                .nrst_i(nrst_i),
+    // generate
+        // for (genvar i = 0; i < IQ_OUT_WIDTH; i++) begin
+            // fifo_m #(
+                // .WIDTH($bits(iq_out_data_t)),
+                // .DEPTH(2)
+            // ) iq_com_fifo(
+                // .clk_i(clk_i),
+                // .nrst_i(nrst_i),
 
-                .flush_i(flush),
+                // .flush_i(flush),
 
-                .in_ready_o(iq_comi[0][i].ready),
-                .in_valid_i(iq_como[0][i].valid),
-                .in_data_i(iq_como[0][i].data),
+                // .in_ready_o(iq_comi[0][i].ready),
+                // .in_valid_i(iq_como[0][i].valid),
+                // .in_data_i(iq_como[0][i].data),
 
-                .out_ready_i(iq_comi[1][i].ready),
-                .out_valid_o(iq_como[1][i].valid),
-                .out_data_o(iq_como[1][i].data)
-            );
-        end
-    endgenerate
+                // .out_ready_i(iq_comi[1][i].ready),
+                // .out_valid_o(iq_como[1][i].valid),
+                // .out_data_o(iq_como[1][i].data)
+            // );
+        // end
+    // endgenerate
 
     execution_unit_m execution_unit(
         .clk_i(clk_i),
@@ -290,8 +293,10 @@ module top_m #(
 
         .flush_i(flush),
 
-        .dispatch_i(iq_como[1]),
-        .dispatch_o(iq_comi[1]),
+        .rob_tail_id_i(rob_tail_id),
+
+        .dispatch_i(iq_como[0]),
+        .dispatch_o(iq_comi[0]),
         
         .commit_i(como[FU_COUNT - 1:0]),
         .commit_o(comi[FU_COUNT - 1:0]),

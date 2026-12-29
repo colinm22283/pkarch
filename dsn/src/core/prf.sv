@@ -92,7 +92,10 @@ module prf_m(
             end
 
             for (int i = 0; i < PRF_RPORTS; i++) begin
-                prf_rport_req_o[i].ready = mem_valid_q[INDEX_WIDTH'(prf_rport_req_i[i].addr)];
+                prf_rport_req_o[i].ready =
+                    mem_valid_q[INDEX_WIDTH'(prf_rport_req_i[i].addr)] &&
+                    mem_rport_index != PRF_MEM_RPORTS &&
+                    mem_reqo[mem_rport_index].ready;
 
                 if (
                     prf_rport_req_i[i].req &&
@@ -110,13 +113,6 @@ module prf_m(
 
                     mem_rport_index++;
                 end
-
-                // if (
-                    // mem_rport_index != PRF_MEM_RPORTS &&
-                    // !mem_reqo[mem_rport_index].ready
-                // ) begin
-                    // mem_rport_index++;
-                // end
             end
         end
     end

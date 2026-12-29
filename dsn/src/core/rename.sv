@@ -153,7 +153,7 @@ module rename_m(
 
                                     prf_rel_o[i].rel = 'b1;
 
-                                    cont = '0;
+                                    // cont = '0;
                                 end
                             end
                         end
